@@ -19,7 +19,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,11 +29,11 @@ jobs:
       - name: render
         run: |
           COMP="${{ github.event.inputs.composition }}"
-          [ -z "$COMP" ] && COMP="RainFilm-Scene01"
+          [ -z "$COMP" ] && COMP="RainFilm"
           if [ -n "${{ github.event.inputs.frames }}" ]; then
-            npx remotion render src/index.ts "$COMP" "out/$COMP.mp4" --frames="${{ github.event.inputs.frames }}"
+            npx remotion render src/index.ts "$COMP" "out/$COMP.mp4" --concurrency=4 --frames="${{ github.event.inputs.frames }}"
           else
-            npx remotion render src/index.ts "$COMP" "out/$COMP.mp4"
+            npx remotion render src/index.ts "$COMP" "out/$COMP.mp4" --concurrency=4
           fi
       - uses: actions/upload-artifact@v4
         with:

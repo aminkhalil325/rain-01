@@ -76,3 +76,16 @@ Before accepting a scene:
 - Moved the camera closer, increased the characters' share of the frame, and added street props to reduce the empty-asphalt foreground.
 
 **Verification status:** TypeScript/TSX transpilation syntax check passed for `Scene01.tsx` and `lightkit.tsx`. A Remotion build and a new visual render have not been run in this environment. Visual acceptance remains pending review of the next render.
+
+
+## 7. Scene continuity and production corrections for the seven-scene cut
+
+- Preserve the first-render improvements: the shop glass remains transmissive, with visible warm interior lighting, shelves, varied goods, and controlled reflection streaks. The contact-shadow pools stay beneath the main characters.
+- The revised S1 camera begins on a wider street view and eases forward while keeping the storefront, street plane, and open sky in the same composition. Keep the visible sun above the roofline; do not let the facade fill the portrait frame.
+- The exterior daylight rig is centralized in `theme.ts`: warm directional sun, `#8C98FF` / `#6A588C` hemisphere, `#DCDCFF` ambient at `0.5`, character level `1.3`, exposure `1.06`, and bloom `0.14`. All exterior directional shadows share one key direction.
+- The asphalt uses the `wetAsphalt` material name and is passed to `LightPost` as a reflection floor at `y=-0.08`. Keep the floor plane and reflection height aligned.
+- Main characters and background actors each receive a distinct head/eye treatment, subtle chest breathing, one deliberate weight transfer, and timed blinks. A weight transfer must keep the feet planted; never replace it with free-floating whole-character drift.
+- Match visual events to the supplied voice timeline: the first cloud and first isolated drop in S2; the lead and cloud travel through the real shop opening in S3; the storm starts on the second clause of S4; each liar carries a cloud in S5; the truthful beat precedes the rain stopping and sunlight strengthening in S6; S7's single drop begins with the line that introduces it.
+- Frame boundaries at 30fps are [0, 295, 443, 554, 751, 912, 1144, 1449], for a total of 1449 frames / 48.3 seconds.
+
+**Current verification:** all 12 TypeScript/TSX files pass TypeScript transpilation syntax diagnostics, relative imports resolve within `src`, and no CSS animation/transition/keyframe declarations were found. The project dependencies, package manifest, Remotion entrypoint, and an executable render environment were not included in the available folder, so type-checking against installed library definitions and a real Remotion render remain unverified.

@@ -31,9 +31,12 @@ export const COLORS = {
 } as const;
 
 export const DAY_LIGHT = {
-  sunIntensity: 3.1,
-  hemisphereIntensity: 1.05,
-  exposure: 1.85,
-  fogNear: 22,
-  fogFar: 62,
+  sunIntensity: 3.7,
+  hemisphereIntensity: 1.0,
+  ambientIntensity: 0.5,
+  characterLevel: 1.3,
+  exposure: 1.06,
+  bloom: 0.14,
+  fogNear: 34,
+  fogFar: 92,
 } as const;
