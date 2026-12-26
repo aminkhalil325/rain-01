@@ -10,6 +10,7 @@ import {
   ContactShadow,
   DayLighting,
   RainCloud,
+  RainStreaks,
   SingleRainDrop,
   StreetDust,
   StreetWorld,
@@ -75,6 +76,18 @@ export const Scene02: React.FC<{ frame: number }> = ({ frame }) => {
           scale={0.34 + Math.min(0.55, cloudScale * 0.25)}
           intensity={0.75}
           color="#7A8492"
+        />
+      )}
+      {frame >= cloudStart + 8 && (
+        <RainStreaks
+          frame={frame}
+          center={[-0.62, 3.05, 0.58]}
+          count={26}
+          spreadX={0.52}
+          spreadZ={0.34}
+          speed={0.62}
+          length={0.30}
+          opacity={0.72}
         />
       )}
       <SingleRainDrop

@@ -79,8 +79,8 @@ export const Scene04: React.FC<{ frame: number }> = ({ frame }) => {
         height={2.48}
         weightShiftAt={93}
       />
-      <Box position={[2.2, 1.0, -0.75]} size={[4.3, 1.1, 1.1]} color="#684A36" />
-      <Box position={[2.2, 1.62, -0.75]} size={[4.4, 0.12, 1.16]} color="#C08D5A" />
+      <Box position={[2.2, 0.52, -0.75]} size={[4.3, 1.0, 1.1]} color="#684A36" />
+      <Box position={[2.2, 1.08, -0.75]} size={[4.4, 0.12, 1.16]} color="#C08D5A" />
       <RainCloud
         position={[-0.86, 4.1, -1.82]}
         scale={stormScale}

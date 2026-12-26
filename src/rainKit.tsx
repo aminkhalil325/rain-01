@@ -130,16 +130,20 @@ const createSignTexture = (): THREE.CanvasTexture =>
     context.fillStyle = '#183E43';
     context.fillRect(0, 0, width, height);
     context.strokeStyle = '#D6AD69';
-    context.lineWidth = 13;
-    context.strokeRect(12, 12, width - 24, height - 24);
+    context.lineWidth = 9;
+    context.strokeRect(9, 9, width - 18, height - 18);
     context.fillStyle = '#F3E8D2';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = '900 76px Arial';
-    context.fillText('MINI MARKET', width / 2, height / 2);
+    let size = 96;
+    do {
+      context.font = `900 ${size}px Arial, Helvetica, sans-serif`;
+      size -= 2;
+    } while (size > 20 && context.measureText('MINI MARKET').width > width - 90);
+    context.fillText('MINI MARKET', width / 2, height / 2 - 4);
     context.fillStyle = '#D6AD69';
-    context.fillRect(width / 2 - 55, height - 44, 110, 6);
-  });
+    context.fillRect(width / 2 - 90, height - 34, 180, 5);
+  }, 1024, 148);
 
 const createSkyTexture = (): THREE.CanvasTexture =>
   makeTexture((context, width, height) => {
@@ -226,7 +230,7 @@ const paintCharacter = (
 
   // A single purposeful weight transfer, followed by a held support pose.
   context.save();
-  context.translate(weightShift, 490 - breathing);
+  context.translate(256 + weightShift, 490 - breathing);
   context.rotate((isLead ? -0.025 : isFriend ? 0.035 : -0.012) + weightShift * 0.0012);
   context.translate(-256, -490);
 
@@ -726,17 +730,19 @@ export const DayLighting: React.FC<{ bloom?: number; includeFloorReflection?: bo
 
 export const applyIndoorCardLighting = (at: Vec3): void => {
   setCardLights(
-    [{ pos: [-1.2, 6.4, -6.2], col: '#FFE3BC', cardCol: '#FFF1D6', i: 18, rim: 1.4 }],
-    { amb: '#6E6CFF', ambI: 0.055, at, level: 1.55 },
+    [{ pos: [-1.2, 6.4, -6.2], col: '#FFE3BC', cardCol: '#FFF1D6', i: 34, rim: 1.4 }],
+    { amb: '#A79CE6', ambI: 0.34, at, level: 2.35 },
   );
 };
 
 export const IndoorLighting: React.FC = () => (
   <>
-    <hemisphereLight args={['#5258E8', '#3A2470', 0.42]} />
-    <pointLight position={[-1.2, 6.4, -6.2]} color="#FFE3BC" intensity={18} distance={28} decay={2} castShadow />
-    <pointLight position={[4.5, 4.3, -4.8]} color="#F4B96F" intensity={7} distance={15} decay={2} />
-    <LightPost fd={9} ap={0.015} expo={1.08} bloom={0.24} />
+    <hemisphereLight args={['#6C74F0', '#4B3188', 1.15]} />
+    <ambientLight intensity={0.75} color="#CFC8FF" />
+    <pointLight position={[-1.2, 6.4, -6.2]} color="#FFE3BC" intensity={42} distance={30} decay={2} castShadow />
+    <pointLight position={[4.5, 4.3, -4.8]} color="#F4B96F" intensity={16} distance={18} decay={2} />
+    <pointLight position={[-4.6, 3.6, -5.4]} color="#FFEBC8" intensity={12} distance={16} decay={2} />
+    <LightPost fd={9} ap={0.015} expo={1.28} bloom={0.24} />
   </>
 );
 

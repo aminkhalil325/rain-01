@@ -65,13 +65,26 @@ const FilmFrame: React.FC = () => {
   );
 };
 
+import { DebugActor } from './DebugActor';
+
 export const Root: React.FC = () => (
-  <Composition
-    id="RainFilm"
-    component={FilmFrame}
-    durationInFrames={FULL_DURATION_FRAMES}
-    fps={FPS}
-    width={VIDEO.width}
-    height={VIDEO.height}
-  />
+  <>
+    <Composition
+      id="RainFilm"
+      component={FilmFrame}
+      durationInFrames={FULL_DURATION_FRAMES}
+      fps={FPS}
+      width={VIDEO.width}
+      height={VIDEO.height}
+    />
+    <Composition
+      id="DebugActor"
+      component={DebugActor}
+      defaultProps={{ frame: 100 }}
+      durationInFrames={150}
+      fps={FPS}
+      width={VIDEO.width}
+      height={VIDEO.height}
+    />
+  </>
 );
