@@ -39,7 +39,7 @@ export const Scene07: React.FC<{ frame: number }> = ({ frame }) => {
         fovFrom={54}
         fovTo={46}
       />
-      <StreetWorld includeStore includeProps />
+      <StreetWorld includeStore includeProps skyTop="#3C79BE" skyMid="#B7D0E2" skyHorizon="#F2D6A4" sunPosition={[-6.4, 12.7, -31]} sunScale={2.05} />
       <DayLighting bloom={0.14} includeFloorReflection />
       <ContactShadow position={[-0.55, 0, 0.72]} scale={[1.15, 0.70, 1]} opacity={0.38} />
       <ActorCard

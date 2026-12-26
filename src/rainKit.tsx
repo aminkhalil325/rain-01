@@ -145,12 +145,12 @@ const createSignTexture = (): THREE.CanvasTexture =>
     context.fillRect(width / 2 - 90, height - 34, 180, 5);
   }, 1024, 148);
 
-const createSkyTexture = (): THREE.CanvasTexture =>
+const createSkyTexture = (top: string = COLORS.skyTop, mid: string = '#86A9CF', horizon: string = COLORS.skyHorizon): THREE.CanvasTexture =>
   makeTexture((context, width, height) => {
     const gradient = context.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, COLORS.skyTop);
-    gradient.addColorStop(0.58, '#86A9CF');
-    gradient.addColorStop(1, COLORS.skyHorizon);
+    gradient.addColorStop(0, top);
+    gradient.addColorStop(0.58, mid);
+    gradient.addColorStop(1, horizon);
     context.fillStyle = gradient;
     context.fillRect(0, 0, width, height);
   }, 512, 512);
@@ -857,9 +857,22 @@ export const StoreFront: React.FC = () => {
   );
 };
 
-export const StreetWorld: React.FC<{ includeStore?: boolean; includeProps?: boolean }> = ({
+export const StreetWorld: React.FC<{
+  includeStore?: boolean;
+  includeProps?: boolean;
+  skyTop?: string;
+  skyMid?: string;
+  skyHorizon?: string;
+  sunPosition?: Vec3;
+  sunScale?: number;
+}> = ({
   includeStore = true,
   includeProps = true,
+  skyTop = COLORS.skyTop,
+  skyMid = '#86A9CF',
+  skyHorizon = COLORS.skyHorizon,
+  sunPosition = [-5.0, 17.3, -31],
+  sunScale = 1.35,
 }) => {
   const materials = useMemo(() => {
     const asphaltTexture = createAsphaltTexture();
@@ -885,7 +898,7 @@ export const StreetWorld: React.FC<{ includeStore?: boolean; includeProps?: bool
       stone: new THREE.MeshStandardMaterial({ color: COLORS.stone, roughness: 0.9 }),
     };
   }, []);
-  const sky = useMemo(() => createSkyTexture(), []);
+  const sky = useMemo(() => createSkyTexture(skyTop, skyMid, skyHorizon), [skyTop, skyMid, skyHorizon]);
 
   return (
     <>
@@ -895,8 +908,8 @@ export const StreetWorld: React.FC<{ includeStore?: boolean; includeProps?: bool
         <planeGeometry args={[90, 42]} />
         <meshBasicMaterial map={sky} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <mesh position={[-5.0, 17.3, -31]}>
-        <sphereGeometry args={[1.35, 24, 18]} />
+      <mesh position={sunPosition}>
+        <sphereGeometry args={[sunScale, 24, 18]} />
         <meshBasicMaterial color={COLORS.sun} toneMapped={false} />
       </mesh>
       <group position={[0, 16.1, -33]}>

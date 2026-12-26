@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate } from 'remotion';
+import { interpolate, interpolateColors } from 'remotion';
 
 import { SCENE_06 } from '../timing';
 import {
@@ -25,6 +25,10 @@ export const Scene06: React.FC<{ frame: number }> = ({ frame }) => {
   const cloudFade = interpolate(frame, [105, 158, 190], [1, 0.55, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const leadMood = frame < 18 ? 'tense' : 'truthful';
   const sunlight = interpolate(frame, [0, 105, 165, duration - 1], [2.2, 2.2, 3.7, 3.7], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const warm = interpolate(frame, [105, 168], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const skyTop = interpolateColors(warm, [0, 1], ['#2E62C2', '#3C79BE']);
+  const skyMid = interpolateColors(warm, [0, 1], ['#86A9CF', '#B7D0E2']);
+  const skyHorizon = interpolateColors(warm, [0, 1], ['#C6D9E6', '#F2D6A4']);
 
   applyDayCardLighting([-0.55, 1.35, 0.72], sunlight);
 
@@ -40,7 +44,7 @@ export const Scene06: React.FC<{ frame: number }> = ({ frame }) => {
         fovFrom={57}
         fovTo={49}
       />
-      <StreetWorld includeStore includeProps />
+      <StreetWorld includeStore includeProps skyTop={skyTop} skyMid={skyMid} skyHorizon={skyHorizon} sunPosition={[-5.0 - warm * 1.4, 17.3 - warm * 4.6, -31]} sunScale={1.35 + warm * 0.7} />
       <DayLighting bloom={0.14} includeFloorReflection sunIntensity={sunlight} />
       <ContactShadow position={[-0.55, 0, 0.72]} scale={[1.15, 0.70, 1]} opacity={0.38} />
       <ActorCard

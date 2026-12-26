@@ -32,8 +32,8 @@ const CROWD: ReadonlyArray<{
 
 export const Scene05: React.FC<{ frame: number }> = ({ frame }) => {
   const duration = SCENE_05.durationFrames;
-  const cameraFrom: Vec3 = [0.2, 10.4, 24.0];
-  const cameraTo: Vec3 = [-0.25, 9.1, 20.2];
+  const cameraFrom: Vec3 = [0.2, 6.4, 14.6];
+  const cameraTo: Vec3 = [-0.25, 5.7, 12.4];
   const cameraPosition = cameraPoint(frame, duration, cameraFrom, cameraTo);
 
   applyDayCardLighting([-0.2, 1.35, -1.2]);
@@ -45,10 +45,10 @@ export const Scene05: React.FC<{ frame: number }> = ({ frame }) => {
         duration={duration}
         from={cameraFrom}
         to={cameraTo}
-        lookFrom={[0, 4.1, -4.6]}
-        lookTo={[0, 3.8, -3.1]}
-        fovFrom={68}
-        fovTo={62}
+        lookFrom={[0, 2.9, -2.4]}
+        lookTo={[0, 2.6, -1.6]}
+        fovFrom={60}
+        fovTo={54}
       />
       <StreetWorld includeStore={false} includeProps />
       <DayLighting bloom={0.14} includeFloorReflection />

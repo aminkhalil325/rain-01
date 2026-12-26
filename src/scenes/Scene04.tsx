@@ -67,12 +67,12 @@ export const Scene04: React.FC<{ frame: number }> = ({ frame }) => {
         gestureStart={Math.round(1.8 * FPS)}
         weightShiftAt={54}
       />
-      <ContactShadow position={[2.35, 0, -2.6]} scale={[1.05, 0.65, 1]} opacity={0.38} />
+      <ContactShadow position={[2.5, 0, -2.7]} scale={[1.05, 0.65, 1]} opacity={0.38} />
       <ActorCard
         id="clerk_scene04"
         kind="clerk"
         mood="sarcastic"
-        position={[2.35, 0.03, -2.6]}
+        position={[2.5, 0.03, -2.7]}
         frame={frame}
         cameraPosition={cameraPosition}
         width={1.45}
