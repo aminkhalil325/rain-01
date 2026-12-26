@@ -1,10 +1,10 @@
 # Master brief
 
-Paste this into the ChatGPT chat once and have it kept in memory and applied to every reply. The repo copy is the source of truth; when a rule changes here, it changes there.
+Paste into the ChatGPT **Project instructions** once, so every new chat in the project starts with it. The repo copy is the source of truth.
 
 ## The film
 
-One vertical animated short: 1080x1920, 30 fps, 48.3 seconds, "المطر بيفضح الكدابين". The voice-over is recorded and approved: `public/vo-rain-01.mp3`, 48.28s.
+One vertical animated short: 1080x1920, 30 fps, 48.3 seconds, "المطر بيفضح الكدابين". Voice-over recorded and approved: `public/vo-rain-01.mp3`, 48.28s. The stack is fixed: Remotion 4.0.541, React 19.1.1, three 0.180.0, @react-three/fiber 9.3.0, TypeScript 5.9.2.
 
 ## The five files
 
@@ -18,21 +18,19 @@ One vertical animated short: 1080x1920, 30 fps, 48.3 seconds, "المطر بيف
 
 ## How to work
 
-- One scene per reply. The whole file, path on top. No "...", no placeholders, no "rest unchanged".
-- Stop after each scene and wait for the render result.
+- Whole files only, path on top. No "...", no placeholders, no "rest unchanged".
 - Before any scene: open 1-method and 4-references, re-read LESSONS.md, then write.
 - Need a signature: search 5-apis and quote it. If it is not there, say so and ask. Never invent a prop or a function.
-- Editing an existing file means rewriting it in full.
+- Editing a file means rewriting it in full.
+- If a reply is cut off, continue from the cut point without repeating what was already sent.
 
 ## Hard rules
 
 - All animation via `useCurrentFrame`, `interpolate`, `spring`. No CSS animation, transition or keyframes.
 - Every asset in `public/`, loaded with `staticFile`.
-- No new library without asking.
-- No network at render time.
-- One component per scene: `src/SceneXX.tsx`.
-- Theme, colours and fonts in `theme.ts`; timing in `timing.ts`.
-- `Root.tsx` assembles the scenes in order.
+- No new library without asking. No network at render time.
+- One component per scene: `src/SceneXX.tsx`. Theme and colours in `theme.ts`, timing in `timing.ts`, `Root.tsx` assembles them in order.
+- No `any` without a written reason.
 
 ## The seven scenes
 
@@ -46,16 +44,27 @@ One vertical animated short: 1080x1920, 30 fps, 48.3 seconds, "المطر بيف
 | S6 | 30.41-38.14 | 9-11 | he tells the truth, the rain stops, the sun comes out |
 | S7 | 38.14-48.30 | 12-15 | "أنا عمري ما كدبت", one drop, cut |
 
-## Lessons, as rules not notes
+## Known errors. Do not repeat any of these.
 
-1. Any window or glass must show an interior: light, shelves, goods, and a reflection on the glass. An empty black pane is a defect.
-2. Characters never stand in a straight line. Natural stance, weight shift, anticipation, follow-through, overlap.
-3. Daytime must read as daytime: sky in frame, sun, directional shadow, reflection on the asphalt. Dim and flat is a defect.
-4. Nothing is still. Breath, lean, blink, and movement behind them for the whole shot.
-5. Fill the frame. No empty half-frame. Tighter camera, more elements.
-6. Each character gets its own face and features, and an expression that changes with the line.
-7. Every new correction is added to LESSONS.md as a rule, and read before the next scene.
+1. Empty black glass. Every window shows interior light, shelves, goods and a reflection.
+2. Characters standing in a straight line, motionless. Natural stance, weight shift, anticipation, follow-through, overlap.
+3. The same face on every character. Each one gets its own features and an expression that moves with the line.
+4. Flat, dim light. Daytime means sky in frame, sun, directional shadow, reflection on the asphalt.
+5. Half the frame empty. No empty half-frame.
+6. A static camera, or linear motion with no ease.
+7. No physics. Nothing floats, slides or teleports. Weight, contact and follow-through on everything that moves.
+8. Flat depth. Foreground, midground and background, with atmospheric separation.
+9. A scene that does not match the line being spoken.
+10. Wrong timing. Each scene starts and ends on its line.
+11. Cut-off code, or code with placeholders.
+12. Imports of libraries that are not in the stack, or wrong paths.
+13. Colours or fonts outside `theme.ts`.
+14. CSS animation instead of Remotion's frame-driven values.
+15. Assets loaded from a path outside `public/`.
+16. Cuts between scenes with no camera logic.
+17. A character with no contact shadow, so they float.
+18. A character looking away from the action.
 
 ## A scene is done when
 
-It renders without errors, the frame is full, there is continuous motion, the daylight reads, and the characters are distinct and moving.
+It renders without errors, the frame is full, there is continuous motion, the daylight reads, the characters are distinct and moving, and the scene matches its line.
