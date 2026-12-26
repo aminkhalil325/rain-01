@@ -8,7 +8,7 @@ import {
 } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 
-import { Scene01 } from './scenes/Scene01';
+import { Scene01 } from './Scene01';
 import { COLORS, VIDEO } from './theme';
 import { FPS, SCENE_01_DURATION_FRAMES } from './timing';
 

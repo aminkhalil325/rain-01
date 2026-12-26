@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { interpolate, spring } from 'remotion';
 
-import { COLORS, DAY_LIGHT, VIDEO } from '../theme';
-import { FPS, SCENE_01_DURATION_FRAMES } from '../timing';
+import { COLORS } from './theme';
+import { LitCard, LightPost, setCardLights } from './lightkit';
+import { FPS, SCENE_01_DURATION_FRAMES } from './timing';
 
 type Vec3 = [number, number, number];
 type ActorKind = 'lead' | 'friend' | 'pedestrian';
@@ -161,6 +162,10 @@ const paintCharacter = (
   canvas: HTMLCanvasElement,
   kind: ActorKind,
   raisedArm: number,
+  bodyLean: number,
+  breathing: number,
+  eyeOpen: number,
+  walkPhase: number,
 ): void => {
   const context = canvas.getContext('2d');
   if (!context) {
@@ -177,14 +182,17 @@ const paintCharacter = (
   const trousers = lead ? COLORS.leadTrousers : friend ? COLORS.friendTrousers : '#3D4650';
   const ink = COLORS.outline;
 
-  // Legs and shoes: drawn as connected shapes rather than separate primitive limbs.
+  // Legs keep a staggered, weight-bearing stance. Pedestrians use a small grounded scissor.
+  const stride = kind === 'pedestrian' ? Math.sin(walkPhase) * 18 : 0;
+  const leftKnee = lead ? 188 : friend ? 216 : 198 + stride;
+  const rightKnee = lead ? 322 : friend ? 300 : 314 - stride;
   context.strokeStyle = ink;
   context.lineWidth = 46;
   context.beginPath();
   context.moveTo(220, 478);
-  context.bezierCurveTo(214, 548, 194, 622, 204, 695);
+  context.bezierCurveTo(214, 548, leftKnee, 622, 194 + (kind === 'pedestrian' ? stride * 0.35 : 0), 695);
   context.moveTo(292, 478);
-  context.bezierCurveTo(304, 548, 320, 624, 310, 695);
+  context.bezierCurveTo(304, 548, rightKnee, 624, 320 - (kind === 'pedestrian' ? stride * 0.35 : 0), 695);
   context.stroke();
   context.strokeStyle = trousers;
   context.lineWidth = 29;
@@ -192,9 +200,15 @@ const paintCharacter = (
 
   context.fillStyle = '#292B31';
   context.beginPath();
-  context.ellipse(201, 714, 39, 17, -0.08, 0, Math.PI * 2);
-  context.ellipse(311, 714, 39, 17, 0.08, 0, Math.PI * 2);
+  context.ellipse(190 + (kind === 'pedestrian' ? stride * 0.35 : 0), 714, 39, 17, -0.08, 0, Math.PI * 2);
+  context.ellipse(320 - (kind === 'pedestrian' ? stride * 0.35 : 0), 714, 39, 17, 0.08, 0, Math.PI * 2);
   context.fill();
+
+  // The hips stay planted while the upper body carries the held pose and breath.
+  context.save();
+  context.translate(256, 490 + breathing);
+  context.rotate(bodyLean);
+  context.translate(-256, -490);
 
   // Torso, with a visible shoulder slope and jacket hem.
   context.beginPath();
@@ -232,8 +246,8 @@ const paintCharacter = (
   context.stroke();
 
   // Right arm: the lead raises it to dismiss the friend's reminder.
-  const handX = lead ? 382 : friend ? 180 : 354;
-  const handY = lead ? 456 - 178 * raisedArm : friend ? 276 : 454;
+  const handX = lead ? 382 : friend ? 180 : 354 + 7 * Math.sin(walkPhase);
+  const handY = lead ? 456 - 178 * raisedArm : friend ? 276 : 454 + 8 * Math.sin(walkPhase + 0.7);
   context.strokeStyle = ink;
   context.lineWidth = 38;
   context.beginPath();
@@ -326,16 +340,27 @@ const paintCharacter = (
   context.moveTo(284, 155);
   context.quadraticCurveTo(312, 144, 340, 158);
   context.stroke();
-  context.fillStyle = '#17181D';
-  context.beginPath();
-  context.ellipse(203, 187, 14, 17, 0, 0, Math.PI * 2);
-  context.ellipse(307, 187, 14, 17, 0, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#FFFFFF';
-  context.beginPath();
-  context.arc(208, 181, 4, 0, Math.PI * 2);
-  context.arc(312, 181, 4, 0, Math.PI * 2);
-  context.fill();
+  if (eyeOpen > 0.08) {
+    context.fillStyle = '#17181D';
+    context.beginPath();
+    context.ellipse(203, 187, 14, 17 * eyeOpen, 0, 0, Math.PI * 2);
+    context.ellipse(307, 187, 14, 17 * eyeOpen, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#FFFFFF';
+    context.beginPath();
+    context.arc(208, 181 - 10 * (1 - eyeOpen), 4 * eyeOpen, 0, Math.PI * 2);
+    context.arc(312, 181 - 10 * (1 - eyeOpen), 4 * eyeOpen, 0, Math.PI * 2);
+    context.fill();
+  } else {
+    context.strokeStyle = '#17181D';
+    context.lineWidth = 7;
+    context.beginPath();
+    context.moveTo(188, 188);
+    context.quadraticCurveTo(203, 193, 218, 188);
+    context.moveTo(292, 188);
+    context.quadraticCurveTo(307, 193, 322, 188);
+    context.stroke();
+  }
 
   // Narrator carries the dialogue; the character's mouth remains closed.
   context.strokeStyle = '#542E32';
@@ -344,48 +369,74 @@ const paintCharacter = (
   context.moveTo(238, 244);
   context.quadraticCurveTo(256, 249, 275, 243);
   context.stroke();
+  context.restore();
+};
+
+const blinkAmount = (frame: number, starts: number[]): number => {
+  const sequence = [0.45, 0.05, 0.05, 0.45];
+  for (const start of starts) {
+    const offset = frame - start;
+    if (offset >= 0 && offset < sequence.length) return sequence[offset];
+  }
+  return 1;
+};
+
+const leadGestureAt = (frame: number): number => {
+  const windStart = secondsToFrame(6.68);
+  const actionStart = secondsToFrame(7.03);
+  if (frame < windStart) return 0;
+  if (frame < actionStart) {
+    return interpolate(frame, [windStart, actionStart], [0, -0.12], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  }
+  const hit = spring({
+    frame: frame - actionStart,
+    fps: FPS,
+    config: { mass: 0.9, stiffness: 118, damping: 27 },
+  });
+  const follow = interpolate(
+    frame,
+    [actionStart + 5, actionStart + 10, actionStart + 15],
+    [0, 0.045, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+  return Math.min(1, hit + follow);
 };
 
 const CharacterCard: React.FC<{
+  id: string;
   kind: ActorKind;
   position: Vec3;
   frame: number;
   cameraPosition: Vec3;
   width: number;
   height: number;
-}> = ({ kind, position, frame, cameraPosition, width, height }) => {
+}> = ({ id, kind, position, frame, cameraPosition, width, height }) => {
   const paint = useMemo(makeCharacterPaint, []);
-  const gestureStart = secondsToFrame(7.03);
-  const gesture = kind === 'lead' && frame >= gestureStart
-    ? spring({
-        frame: frame - gestureStart,
-        fps: FPS,
-        config: { mass: 0.8, stiffness: 125, damping: 18 },
-      })
-    : 0;
+  const phase = kind === 'lead' ? 0.35 : kind === 'friend' ? 1.7 : 2.8;
+  const breathing = Math.sin((frame / FPS) * (Math.PI * 2 / 3.7) + phase) * 0.72;
+  const walkPhase = (frame * Math.PI * 2) / 16 + phase;
+  const gesture = kind === 'lead' ? leadGestureAt(frame) : 0;
+  const bodyLean = kind === 'lead'
+    ? interpolate(frame, [secondsToFrame(6.68), secondsToFrame(7.03), secondsToFrame(7.45)], [0.025, -0.055, 0.015], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    : kind === 'friend' ? -0.045 : 0.015 * Math.sin(walkPhase);
+  const blinkStarts = kind === 'lead' ? [52, 151, 247] : kind === 'friend' ? [91, 190] : [68, 162, 250];
+  const eyeOpen = blinkAmount(frame, blinkStarts);
 
-  paintCharacter(paint.canvas, kind, gesture);
+  paintCharacter(paint.canvas, kind, gesture, bodyLean, breathing, eyeOpen, walkPhase);
   paint.texture.needsUpdate = true;
 
-  const yaw = Math.atan2(
-    cameraPosition[0] - position[0],
-    cameraPosition[2] - position[2],
-  );
-
   return (
-    <group position={position} rotation={[0, yaw, 0]}>
-      <mesh position={[0, height / 2, 0]} castShadow>
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial
-          map={paint.texture}
-          transparent
-          alphaTest={0.12}
-          side={THREE.DoubleSide}
-          roughness={0.98}
-          metalness={0}
-        />
-      </mesh>
-    </group>
+    <LitCard
+      id={id}
+      tex={paint.texture}
+      base={position}
+      w={width}
+      h={height}
+      yOff={0.03}
+      cam={cameraPosition}
+      texPx={[512, 768]}
+      shadow
+    />
   );
 };
 
@@ -398,17 +449,15 @@ const getCameraPosition = (frame: number): Vec3 => {
     [0, 1],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
-  const push = frame < secondsToFrame(6.8)
-    ? 0
-    : spring({
-        frame: frame - secondsToFrame(6.8),
-        fps: FPS,
-        config: { mass: 1, stiffness: 70, damping: 22 },
-      });
+  const settle = spring({
+    frame: Math.max(0, frame - secondsToFrame(6.8)),
+    fps: FPS,
+    config: { mass: 1, stiffness: 72, damping: 25 },
+  });
   return [
-    interpolate(progress, [0, 1], [0, 0.18]),
-    interpolate(progress, [0, 1], [4.0, 3.15]) - push * 0.12,
-    interpolate(progress, [0, 1], [17, 11.8]) - push * 0.28,
+    interpolate(progress, [0, 1], [0, 0.08]),
+    interpolate(progress, [0, 1], [3.25, 3.0]) - settle * 0.035,
+    interpolate(progress, [0, 1], [11.2, 9.5]) - settle * 0.12,
   ];
 };
 
@@ -424,12 +473,12 @@ const CameraRig: React.FC<{ frame: number }> = ({ frame }) => {
   camera.position.set(x, y, z);
   camera.up.set(0, 1, 0);
   camera.lookAt(
-    interpolate(progress, [0, 1], [0, -0.18]),
-    1.55,
-    interpolate(progress, [0, 1], [-2.6, 0.25]),
+    interpolate(progress, [0, 1], [0, 0.03]),
+    1.58,
+    interpolate(progress, [0, 1], [-0.65, 0.15]),
   );
   const perspective = camera as THREE.PerspectiveCamera;
-  perspective.fov = interpolate(progress, [0, 1], [45, 41]);
+  perspective.fov = interpolate(progress, [0, 1], [44, 42]);
   perspective.near = 0.1;
   perspective.far = 150;
   perspective.updateProjectionMatrix();
@@ -442,12 +491,66 @@ const ContactShadow: React.FC<{ position: Vec3; scale?: Vec3 }> = ({
 }) => (
   <mesh position={[position[0], 0.025, position[2]]} rotation={[-Math.PI / 2, 0, 0]} scale={scale}>
     <circleGeometry args={[0.55, 32]} />
-    <meshBasicMaterial color={COLORS.contactShadow} transparent opacity={0.28} depthWrite={false} />
+    <meshBasicMaterial color="#30264A" transparent opacity={0.22} depthWrite={false} />
   </mesh>
+);
+
+const ShopInterior: React.FC<{ x: number; index: number; materials: { reflection: THREE.Material } }> = ({ x, index, materials }) => (
+  <group>
+    <Box position={[x, 2.86, -10.015]} size={[3.34, 2.36, 0.035]} color="#514237" castShadow={false} />
+    {[2.05, 2.72, 3.38].map((y, shelfIndex) => (
+      <group key={`shop-shelf-${index}-${shelfIndex}`}>
+        <Box position={[x, y, -9.99]} size={[3.12, 0.10, 0.28]} color="#8A5B36" />
+        <Box position={[x, y - 0.075, -9.97]} size={[3.12, 0.035, 0.30]} color="#D0A36B" />
+      </group>
+    ))}
+    {Array.from({ length: 5 }, (_, itemIndex) => {
+      const itemX = x - 1.22 + itemIndex * 0.60;
+      const shelfY = itemIndex % 2 === 0 ? 2.82 : 3.48;
+      const height = 0.28 + (itemIndex % 3) * 0.08;
+      const productColor = ['#D45B43', '#E6C45C', '#4E9B83', '#5478B7', '#D9D1BE'][(itemIndex + index) % 5];
+      return (
+        <group key={`shop-product-${index}-${itemIndex}`}>
+          <Box position={[itemX, shelfY + height / 2, -9.91]} size={[0.34, height, 0.24]} color={productColor} castShadow={false} />
+          <Box position={[itemX, shelfY + height * 0.72, -9.875]} size={[0.25, 0.035, 0.012]} color="#F7E7C6" castShadow={false} />
+        </group>
+      );
+    })}
+    <Box position={[x - 0.92, 2.28, -9.91]} size={[0.42, 0.34, 0.24]} color="#C18B45" castShadow={false} />
+    <Box position={[x + 0.18, 2.28, -9.91]} size={[0.42, 0.34, 0.24]} color="#638C9B" castShadow={false} />
+    <Box position={[x + 1.10, 2.28, -9.91]} size={[0.42, 0.34, 0.24]} color="#B85D4E" castShadow={false} />
+    <mesh position={[x, 2.85, -9.82]} material={materials.reflection as THREE.Material} rotation={[0, 0, -0.23]}>
+      <planeGeometry args={[0.20, 2.24]} />
+    </mesh>
+    <mesh position={[x + 1.12, 2.90, -9.815]} material={materials.reflection as THREE.Material} rotation={[0, 0, -0.23]}>
+      <planeGeometry args={[0.10, 1.90]} />
+    </mesh>
+  </group>
+);
+
+const StreetDust: React.FC<{ frame: number }> = ({ frame }) => (
+  <>
+    {Array.from({ length: 10 }, (_, index) => {
+      const drift = (frame * 0.006 + index * 0.73) % 1;
+      const x = -5.8 + (index % 5) * 2.65 + Math.sin(frame * 0.025 + index) * 0.12;
+      const y = 1.0 + (index % 3) * 0.78 + drift * 1.4;
+      const z = -4.4 - (index % 4) * 1.4;
+      return (
+        <mesh key={`sun-dust-${index}`} position={[x, y, z]}>
+          <sphereGeometry args={[0.018 + (index % 3) * 0.006, 6, 6]} />
+          <meshBasicMaterial color="#FFF0C9" transparent opacity={0.16 + (index % 3) * 0.035} depthWrite={false} />
+        </mesh>
+      );
+    })}
+  </>
 );
 
 export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
   const cameraPosition = getCameraPosition(frame);
+  setCardLights(
+    [{ dir: [-0.38, 0.82, 0.43], col: '#FFF0D2', cardCol: '#FFF4E2', i: 2.35, rim: 0 }],
+    { amb: '#DCDCFF', ambI: 0.5, at: [-0.65, 1.2, 0.75], level: 1.3 },
+  );
 
   const materials = useMemo(() => {
     const asphaltTexture = createAsphaltTexture();
@@ -465,7 +568,8 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
       concrete: new THREE.MeshStandardMaterial({ map: concreteTexture, roughness: 0.92, bumpMap: concreteTexture, bumpScale: 0.025 }),
       stone: new THREE.MeshStandardMaterial({ color: COLORS.stone, roughness: 0.9 }),
       iron: new THREE.MeshStandardMaterial({ color: COLORS.iron, roughness: 0.58, metalness: 0.55 }),
-      glass: new THREE.MeshStandardMaterial({ color: COLORS.glass, roughness: 0.2, metalness: 0.2 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#C8E2E9', roughness: 0.08, metalness: 0.03, transmission: 0.68, thickness: 0.08, ior: 1.5, transparent: true, opacity: 0.42, depthWrite: false }),
+      reflection: new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }),
       sign: new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.8, emissive: '#173D42', emissiveIntensity: 0.08 }),
       sky: new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.DoubleSide, depthWrite: false }),
     };
@@ -475,11 +579,11 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
     <>
       <CameraRig frame={frame} />
       <color attach="background" args={[COLORS.skyHorizon]} />
-      <fog attach="fog" args={[COLORS.fog, DAY_LIGHT.fogNear, DAY_LIGHT.fogFar]} />
-      <hemisphereLight args={[COLORS.hemisphereTop, COLORS.hemisphereBottom, DAY_LIGHT.hemisphereIntensity]} />
+      <fog attach="fog" args={[COLORS.fog, 34, 92]} />
+      <hemisphereLight args={['#8C98FF', '#6A588C', 1.0]} />
       <directionalLight
-        position={[-8, 16, 9]}
-        intensity={DAY_LIGHT.sunIntensity}
+        position={[-10, 18, 8]}
+        intensity={3.7}
         color={COLORS.sun}
         castShadow
         shadow-mapSize-width={4096}
@@ -497,10 +601,18 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
       <mesh position={[0, 14, -34]} material={materials.sky}>
         <planeGeometry args={[90, 42]} />
       </mesh>
-      <mesh position={[-10, 13, -31]}>
-        <sphereGeometry args={[1.15, 24, 18]} />
+      <mesh position={[-11.5, 15.5, -31]}>
+        <sphereGeometry args={[1.35, 24, 18]} />
         <meshBasicMaterial color={COLORS.sun} toneMapped={false} />
       </mesh>
+      <group position={[0, 16.6, -33]}>
+        {([[ -8, 0, 0], [-7.1, 0.18, 0], [-6.2, 0.02, 0], [4.2, 1.1, 0], [5.0, 1.25, 0], [5.8, 1.08, 0]] as Vec3[]).map((p, index) => (
+          <mesh key={`sky-cloud-${index}`} position={[p[0] + frame * 0.0015, p[1], p[2]]} scale={index < 3 ? [1.0, 0.32, 0.25] : [0.78, 0.27, 0.22]}>
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshBasicMaterial color="#FFFFFF" transparent opacity={0.54} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
 
       {/* Street surface, sidewalks and curb. */}
       <mesh position={[0, -0.08, -1]} rotation={[-Math.PI / 2, 0, 0]} material={materials.asphalt} receiveShadow>
@@ -527,6 +639,7 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
           <Box position={[x, 2.85, -9.80]} size={[0.06, 2.52, 0.04]} material={materials.stone} castShadow={false} />
           <Box position={[x, 2.85, -9.80]} size={[3.48, 0.06, 0.04]} material={materials.stone} castShadow={false} />
           <Box position={[x, 1.38, -9.78]} size={[3.9, 0.18, 0.28]} material={materials.stone} />
+          <ShopInterior x={x} index={index} materials={materials} />
         </group>
       ))}
 
@@ -536,6 +649,8 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
         <sphereGeometry args={[0.055, 12, 10]} />
         <meshStandardMaterial color="#D5B26B" metalness={0.7} roughness={0.35} />
       </mesh>
+      <pointLight position={[-1.2, 3.35, -10.42]} color="#FFD39A" intensity={2.2} distance={8} decay={2} />
+      <pointLight position={[3.0, 3.25, -10.35]} color="#F5B96F" intensity={1.55} distance={6} decay={2} />
 
       <Box position={[0, 6.55, -9.84]} size={[7.1, 1.22, 0.28]} material={materials.iron} />
       <Box position={[0, 6.55, -9.66]} size={[6.82, 0.98, 0.04]} material={materials.sign} castShadow={false} />
@@ -558,6 +673,27 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
           <Box position={[x, 7.35, -9.75]} size={[1.9, 0.13, 0.28]} material={materials.stone} />
         </group>
       ))}
+
+      {/* Crates, a hand trolley and a bicycle make the pavement feel used. */}
+      <group position={[-6.25, 0, -8.25]}>
+        <Box position={[0, 0.34, 0]} size={[0.78, 0.68, 0.62]} color="#9A6A43" />
+        <Box position={[0, 0.70, 0]} size={[0.78, 0.055, 0.62]} color="#C18B61" />
+        <Box position={[0.08, 1.03, -0.02]} size={[0.66, 0.58, 0.55]} color="#B88A57" />
+        <Box position={[0.08, 1.03, 0.27]} size={[0.68, 0.035, 0.025]} color="#60452F" />
+      </group>
+      <group position={[6.1, 0, -7.2]}>
+        <mesh position={[-0.38, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.31, 0.035, 8, 20]} />
+          <meshStandardMaterial color="#252D35" metalness={0.65} roughness={0.5} />
+        </mesh>
+        <mesh position={[0.42, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.31, 0.035, 8, 20]} />
+          <meshStandardMaterial color="#252D35" metalness={0.65} roughness={0.5} />
+        </mesh>
+        <Box position={[0.02, 0.66, 0]} size={[0.72, 0.045, 0.045]} color="#B6B7B4" />
+        <Box position={[-0.20, 0.84, 0]} size={[0.48, 0.045, 0.045]} color="#B6B7B4" rotation={[0, 0, -0.18]} />
+        <Box position={[0.33, 0.90, 0]} size={[0.40, 0.045, 0.045]} color="#B6B7B4" rotation={[0, 0, 0.20]} />
+      </group>
 
       {/* Adjacent buildings create a layered street canyon. */}
       <Box position={[-14.3, 5.8, -11]} size={[7.4, 11.6, 1.4]} material={materials.brick} />
@@ -607,40 +743,47 @@ export const Scene01: React.FC<{ frame: number }> = ({ frame }) => {
       </group>
 
       {/* The two people are the focal point; no rain cloud appears until Scene 02. */}
-      <ContactShadow position={[-0.95, 0, 0.75]} scale={[1.25, 0.72, 1]} />
-      <ContactShadow position={[1.15, 0, 0.55]} scale={[1.2, 0.7, 1]} />
+      <ContactShadow position={[-0.68, 0, 0.75]} scale={[1.15, 0.70, 1]} />
+      <ContactShadow position={[0.78, 0, 0.55]} scale={[1.12, 0.68, 1]} />
       <CharacterCard
+        id="lead_scene01"
         kind="lead"
-        position={[-0.95, 0.03, 0.75]}
+        position={[-0.68, 0.03, 0.75]}
         frame={frame}
         cameraPosition={cameraPosition}
         width={1.48}
         height={2.55}
       />
       <CharacterCard
+        id="friend_scene01"
         kind="friend"
-        position={[1.15, 0.03, 0.55]}
+        position={[0.78, 0.03, 0.55]}
         frame={frame}
         cameraPosition={cameraPosition}
         width={1.42}
         height={2.48}
       />
       <CharacterCard
+        id="pedestrian_left_scene01"
         kind="pedestrian"
-        position={[-3.9, 0.02, -2.5]}
+        position={[-3.95 + interpolate(frame, [0, SCENE_01_DURATION_FRAMES], [-0.22, 0.42], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), 0.02, -2.5]}
         frame={frame}
         cameraPosition={cameraPosition}
         width={0.82}
         height={1.58}
       />
       <CharacterCard
+        id="pedestrian_right_scene01"
         kind="pedestrian"
-        position={[4.1, 0.02, -2.8]}
+        position={[4.0 + interpolate(frame, [0, SCENE_01_DURATION_FRAMES], [0.25, -0.40], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), 0.02, -2.8]}
         frame={frame}
         cameraPosition={cameraPosition}
         width={0.78}
         height={1.50}
       />
+      <StreetDust frame={frame} />
+      <LightPost fd={13} ap={0} expo={1.06} bloom={0.14} />
+
     </>
   );
 };
