@@ -1,0 +1,36 @@
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: composition id
+        default: Test
+        required: true
+      frames:
+        description: optional frame range, e.g. 0-120
+        default: ""
+        required: false
+  push:
+    branches: [main]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: render
+        run: |
+          if [ -n "${{ github.event.inputs.frames }}" ]; then
+            npx remotion render src/index.ts "${{ github.event.inputs.composition }}" "out/${{ github.event.inputs.composition }}.mp4" --frames="${{ github.event.inputs.frames }}"
+          else
+            npx remotion render src/index.ts "${{ github.event.inputs.composition }}" "out/${{ github.event.inputs.composition }}.mp4"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render
+          path: out/*.mp4
+          retention-days: 3

@@ -1,0 +1,16 @@
+{
+  "name": "rain-01",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "remotion render"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.541",
+    "@types/react": "^19.1.12",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "remotion": "^4.0.541",
+    "typescript": "^5.9.2"
+  }
+}
