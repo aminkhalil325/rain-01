@@ -1,6 +1,11 @@
 # Master brief
 
-Paste into the ChatGPT **Project instructions** once, so every new chat in the project starts with it. The repo copy is the source of truth.
+Two layers, and they are different documents:
+
+- **Project instructions** (ChatGPT Project settings) hold the standing rules: the stack, the five files, the working contract, the hard rules and the eighteen known errors. They apply to every film and every new chat inside the project.
+- **The per-film brief** (posted in the chat) holds only that film: its spec, its scenes and its timings.
+
+The repo copy is the source of truth. The film brief currently in force is the rain film, section "The seven scenes" below.
 
 ## The film
 
